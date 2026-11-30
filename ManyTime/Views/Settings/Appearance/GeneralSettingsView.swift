@@ -62,6 +62,14 @@ struct GeneralSettingsView: View {
           }
           .padding([.top], 6)
         }
+
+        VStack(alignment: .leading, spacing: 8) {
+          Toggle("Haptic Feedback", isOn: $preferences.hapticFeedbackOnScroll)
+          Text("Haptic feedback when scrolling past each hour")
+            .font(.callout)
+            .foregroundStyle(.secondary)
+        }
+        .padding([.top], 6)
       }
 
       #if os(macOS)

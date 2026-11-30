@@ -21,6 +21,8 @@ struct TimeBarView: View {
   @State private var isLoading = false
   @State private var calendar: Calendar = .current
   @State private var viewWidth: CGFloat = Constants.AppViewConstants.timeMenuWidth
+  @State private var scrolledHour: Date?
+  @State private var isPastCurrentTime: Bool?
 
   @StateObject private var preferences = AppPreferences.shared
 
@@ -30,35 +32,9 @@ struct TimeBarView: View {
     @Bindable var timeViewPosition = timeViewPosition
 
     ScrollView([.horizontal]) {
-      #if os(iOS)
-        VStack(spacing: 0) {
-          Spacer(minLength: 0)
-          LazyHStack(spacing: 0) {
-            ForEach(dateArray, id: \.self) { date in
-              let hourValue = getHour(from: date)
-
-              TimeBarTimeView(
-                date: .constant(date),
-                dimension: Int(Constants.TimeBarConstants.timeViewSide),
-                timeZone: timeZone,
-                hour: hourValue,
-                showDate: hourValue == 0
-              )
-              .clipShape(
-                UnevenRoundedRectangle(
-                  cornerRadii: .init(
-                    topLeading: hourValue == 0 ? 6 : 0,
-                    bottomLeading: hourValue == 0 ? 6 : 0,
-                    bottomTrailing: hourValue == 23 ? 6 : 0,
-                    topTrailing: hourValue == 23 ? 6 : 0
-                  )
-                )
-              )
-            }
-          }
-          .frame(height: Constants.TimeBarConstants.timeViewSide)
-        }
-      #else
+#if os(iOS)
+      VStack(spacing: 0) {
+        Spacer(minLength: 0)
         LazyHStack(spacing: 0) {
           ForEach(dateArray, id: \.self) { date in
             let hourValue = getHour(from: date)
@@ -82,7 +58,33 @@ struct TimeBarView: View {
             )
           }
         }
-      #endif
+        .frame(height: Constants.TimeBarConstants.timeViewSide)
+      }
+#else
+      LazyHStack(spacing: 0) {
+        ForEach(dateArray, id: \.self) { date in
+          let hourValue = getHour(from: date)
+
+          TimeBarTimeView(
+            date: .constant(date),
+            dimension: Int(Constants.TimeBarConstants.timeViewSide),
+            timeZone: timeZone,
+            hour: hourValue,
+            showDate: hourValue == 0
+          )
+          .clipShape(
+            UnevenRoundedRectangle(
+              cornerRadii: .init(
+                topLeading: hourValue == 0 ? 6 : 0,
+                bottomLeading: hourValue == 0 ? 6 : 0,
+                bottomTrailing: hourValue == 23 ? 6 : 0,
+                topTrailing: hourValue == 23 ? 6 : 0
+              )
+            )
+          )
+        }
+      }
+#endif
     }
     .scrollPosition($timeViewPosition.scrollPositions[positionInList])
     .onScrollGeometryChange(for: CGFloat.self) { geo in
@@ -117,29 +119,45 @@ struct TimeBarView: View {
       let scrollTime = startTime.addingTimeInterval(TimeInterval(secondsFromStart))
 
       timeManager.setFixedTime(scrollTime)
+
+      scrolledHour = calendar.dateInterval(of: .hour, for: scrollTime)?.start
+      isPastCurrentTime = scrollTime >= timeManager.currentDate
     }
     .defaultScrollAnchor(.bottomLeading)
     .onScrollPhaseChange { _, newPhase in
-      if newPhase == .interacting {
+      switch newPhase {
+      case .interacting:
         timeViewPosition.indexScrolledByUser = positionInList
-      } else if newPhase == .decelerating {
+      case .decelerating:
         if case .current = timeManager.timeMode {
           timeViewPosition.indexScrolledByUser = nil
         }
-      } else {
+      case .idle:
+        scrolledHour = nil
+        isPastCurrentTime = nil
+        fallthrough
+      default:
         if timeViewPosition.indexScrolledByUser == positionInList {
           timeViewPosition.indexScrolledByUser = nil
         }
       }
     }
     .scrollIndicators(preferences.showRockerControls ? .never : .hidden)
-    #if os(macOS)
-      .frame(height: Constants.TimeBarConstants.timeViewSide)
-      .frame(width: Constants.AppViewConstants.timeMenuWidth)
-    #else
-      .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .contentShape(Rectangle())
-    #endif
+#if os(macOS)
+    .frame(height: Constants.TimeBarConstants.timeViewSide)
+    .frame(width: Constants.AppViewConstants.timeMenuWidth)
+#else
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .contentShape(Rectangle())
+#endif
+    .sensoryFeedback(.alignment, trigger: isPastCurrentTime) { old, new in
+      guard preferences.hapticFeedbackOnScroll else { return false }
+      return old != nil && new != nil
+    }
+    .sensoryFeedback(.alignment, trigger: scrolledHour) { old, new in
+      guard preferences.hapticFeedbackOnScroll else { return false }
+      return old != nil && new != nil
+    }
     .onGeometryChange(for: CGFloat.self) { proxy in
       proxy.size.width
     } action: { newWidth in
@@ -147,20 +165,20 @@ struct TimeBarView: View {
       viewWidth = newWidth
       scrollToTime(timeManager.displayDate)
     }
-    #if os(macOS)
-      .overlay {
-        Rectangle()
+#if os(macOS)
+    .overlay {
+      Rectangle()
         .fill(.black)
         .frame(width: 2)
         .padding(.vertical, -1)
-      }
-    #else
-      .overlay(alignment: .bottom) {
-        Rectangle()
+    }
+#else
+    .overlay(alignment: .bottom) {
+      Rectangle()
         .fill(.black)
         .frame(width: 2, height: Constants.TimeBarConstants.timeViewSide)
-      }
-    #endif
+    }
+#endif
     .onAppear {
       logger.log("Starting onAppear Hook")
 

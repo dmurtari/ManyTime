@@ -31,6 +31,8 @@ import ServiceManagement
 
   @AppStorage("showRockerControls") var showRockerControls = true
 
+  @AppStorage("hapticFeedbackOnScroll") var hapticFeedbackOnScroll = false
+
   @AppStorage("showDeviceTimeZone") var showDeviceTimeZone = false
 
   @AppStorage("showNonDeviceTimezoneInMenuBar") var showNonDeviceTimezoneInMenuBar = true
