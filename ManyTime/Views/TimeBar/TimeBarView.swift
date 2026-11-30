@@ -16,10 +16,8 @@ struct TimeBarView: View {
   @Binding var currentTime: Date
   var positionInList: Int
 
-  @State private var dateArray: [Date] = []
+  @State private var timeline = TimeBarTimeline()
   @State private var currentScrollX: CGFloat = 0
-  @State private var isLoading = false
-  @State private var calendar: Calendar = .current
   @State private var viewWidth: CGFloat = Constants.AppViewConstants.timeMenuWidth
   @State private var scrolledHour: Date?
   @State private var isPastCurrentTime: Bool?
@@ -36,8 +34,8 @@ struct TimeBarView: View {
       VStack(spacing: 0) {
         Spacer(minLength: 0)
         LazyHStack(spacing: 0) {
-          ForEach(dateArray, id: \.self) { date in
-            let hourValue = getHour(from: date)
+          ForEach(timeline.dates, id: \.self) { date in
+            let hourValue = timeline.hour(of: date)
 
             TimeBarTimeView(
               date: .constant(date),
@@ -62,8 +60,8 @@ struct TimeBarView: View {
       }
 #else
       LazyHStack(spacing: 0) {
-        ForEach(dateArray, id: \.self) { date in
-          let hourValue = getHour(from: date)
+        ForEach(timeline.dates, id: \.self) { date in
+          let hourValue = timeline.hour(of: date)
 
           TimeBarTimeView(
             date: .constant(date),
@@ -96,31 +94,25 @@ struct TimeBarView: View {
 
       currentScrollX = newX
 
-      guard let startTime = dateArray.first else {
+      let scrollTime = timeline.time(atOffset: newX, viewWidth: viewWidth)
+
+      switch timeline.edgeAction(forOffset: newX, viewWidth: viewWidth) {
+      case .prepend:
+        let addedWidth = timeline.prepend()
+        timeViewPosition.scrollPositions[positionInList] = ScrollPosition(x: currentScrollX + addedWidth)
+      case .append:
+        timeline.append()
+      case .none:
+        break
+      }
+
+      guard timeViewPosition.indexScrolledByUser == positionInList, let scrollTime else {
         return
       }
-
-      let pixelsPerHour = Constants.TimeBarConstants.timeViewSide
-      let nearEdgeThreshold = pixelsPerHour * 5
-      let totalContentWidth = CGFloat(dateArray.count) * pixelsPerHour
-
-      if newX < nearEdgeThreshold {
-        prependDates()
-      } else if newX > totalContentWidth - viewWidth - nearEdgeThreshold {
-        appendDates()
-      }
-
-      guard timeViewPosition.indexScrolledByUser == positionInList else {
-        return
-      }
-
-      let contentOffsetAtCenter = newX + viewWidth / 2
-      let secondsFromStart = (contentOffsetAtCenter / pixelsPerHour) * 3600
-      let scrollTime = startTime.addingTimeInterval(TimeInterval(secondsFromStart))
 
       timeManager.setFixedTime(scrollTime)
 
-      scrolledHour = calendar.dateInterval(of: .hour, for: scrollTime)?.start
+      scrolledHour = timeline.startOfHour(for: scrollTime)
       isPastCurrentTime = scrollTime >= timeManager.currentDate
     }
     .defaultScrollAnchor(.bottomLeading)
@@ -182,18 +174,13 @@ struct TimeBarView: View {
     .onAppear {
       logger.log("Starting onAppear Hook")
 
-      guard dateArray.isEmpty else {
+      guard timeline.dates.isEmpty else {
         scrollToTime(currentTime)
         logger.log("Date array not empty, scrolled to time")
         return
       }
 
-      calendar.timeZone = timeZone
-
-      let seedDate = calendar.dateInterval(of: .hour, for: currentTime)?.start ?? currentTime
-      dateArray.append(seedDate)
-      appendDates()
-      prependDates(adjustScroll: false)
+      timeline.reset(around: currentTime, in: timeZone)
 
       Task { @MainActor in
         await Task.yield()
@@ -225,7 +212,7 @@ struct TimeBarView: View {
       timeViewPosition.indexScrolledByUser = nil
 
       logger.log("Switched to current time, resetting date array")
-      resetDateArray(around: timeManager.displayDate)
+      timeline.reset(around: timeManager.displayDate, in: timeZone)
 
       Task { @MainActor in
         await Task.yield()
@@ -233,8 +220,7 @@ struct TimeBarView: View {
       }
     }
     .onChange(of: timeZone) { _, newZone in
-      calendar.timeZone = newZone
-      resetDateArray(around: timeManager.displayDate)
+      timeline.reset(around: timeManager.displayDate, in: newZone)
 
       Task { @MainActor in
         await Task.yield()
@@ -244,71 +230,11 @@ struct TimeBarView: View {
   }
 
   private func scrollToTime(_ time: Date) {
-    guard let startTime = dateArray.first else {
+    guard let targetScrollX = timeline.scrollOffset(for: time, viewWidth: viewWidth) else {
       return
     }
-
-    let pixelsPerHour = Constants.TimeBarConstants.timeViewSide
-    let secondsFromStart = time.timeIntervalSince(startTime)
-    let targetScrollX = CGFloat(secondsFromStart / 3600) * pixelsPerHour - viewWidth / 2
 
     timeViewPosition.scrollPositions[positionInList] = ScrollPosition(x: targetScrollX)
-  }
-
-  private func resetDateArray(around date: Date? = nil) {
-    dateArray.removeAll()
-
-    let baseDate = date ?? timeManager.displayDate
-    let seedDate = calendar.dateInterval(of: .hour, for: baseDate)?.start ?? baseDate
-    dateArray.append(seedDate)
-    appendDates()
-    prependDates(adjustScroll: false)
-  }
-
-  private func appendDates() {
-    guard !isLoading, let lastDate = dateArray.last else {
-      return
-    }
-
-    logger.log("appendDates count \(dateArray.count)")
-
-    isLoading = true
-
-    for i in 1...Int(Constants.TimeBarConstants.timeViewInitialCount) {
-      if let dateToAdd = calendar.date(byAdding: .hour, value: i, to: lastDate) {
-        dateArray.append(dateToAdd)
-      }
-    }
-    isLoading = false
-  }
-
-  private func prependDates(adjustScroll: Bool = true) {
-    guard !isLoading, let firstDate = dateArray.first else {
-      return
-    }
-
-    isLoading = true
-
-    var newDates: [Date] = []
-    for i in 1...Int(Constants.TimeBarConstants.timeViewInitialCount) {
-      if let date = calendar.date(byAdding: .hour, value: -i, to: firstDate) {
-        newDates.append(date)
-      }
-    }
-
-    dateArray.insert(contentsOf: newDates.reversed(), at: 0)
-
-    // Shift the scroll position to compensate for the inserted content
-    if adjustScroll {
-      let addedWidth = CGFloat(newDates.count) * Constants.TimeBarConstants.timeViewSide
-      timeViewPosition.scrollPositions[positionInList] = ScrollPosition(x: currentScrollX + addedWidth)
-    }
-
-    isLoading = false
-  }
-
-  private func getHour(from date: Date) -> Int {
-    return calendar.component(.hour, from: date)
   }
 }
 
