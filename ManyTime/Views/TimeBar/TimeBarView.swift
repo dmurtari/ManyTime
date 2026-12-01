@@ -117,22 +117,11 @@ struct TimeBarView: View {
     }
     .defaultScrollAnchor(.bottomLeading)
     .onScrollPhaseChange { _, newPhase in
-      switch newPhase {
-      case .interacting:
-        timeViewPosition.indexScrolledByUser = positionInList
-      case .decelerating:
-        if case .current = timeManager.timeMode {
-          timeViewPosition.indexScrolledByUser = nil
-        }
-      case .idle:
+      if case .idle = newPhase {
         scrolledHour = nil
         isPastCurrentTime = nil
-        fallthrough
-      default:
-        if timeViewPosition.indexScrolledByUser == positionInList {
-          timeViewPosition.indexScrolledByUser = nil
-        }
       }
+      timeViewPosition.handleScrollPhase(newPhase, at: positionInList, timeMode: timeManager.timeMode)
     }
     .scrollIndicators(preferences.showRockerControls ? .never : .hidden)
 #if os(macOS)

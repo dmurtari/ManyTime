@@ -14,4 +14,19 @@ class TimeViewPosition {
     count: 100
   ) // some big count, just to initialize the array
   var indexScrolledByUser: Int?
+
+  func handleScrollPhase(_ phase: ScrollPhase, at index: Int, timeMode: TimeMode) {
+    switch phase {
+    case .interacting:
+      indexScrolledByUser = index
+    case .decelerating:
+      if case .current = timeMode {
+        indexScrolledByUser = nil
+      }
+    default:
+      if indexScrolledByUser == index {
+        indexScrolledByUser = nil
+      }
+    }
+  }
 }
