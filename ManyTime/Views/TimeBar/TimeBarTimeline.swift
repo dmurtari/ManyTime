@@ -7,6 +7,8 @@ struct TimeBarTimeline {
     case none
   }
 
+  static let liveModeTolerance: TimeInterval = 5
+
   private(set) var dates: [Date] = []
   private(set) var calendar: Calendar
   let hourWidth: CGFloat
@@ -66,7 +68,32 @@ struct TimeBarTimeline {
     guard let startTime = dates.first else { return nil }
 
     let hoursFromStart = (offset + viewWidth / 2) / hourWidth
-    return startTime.addingTimeInterval(TimeInterval(hoursFromStart) * 3600)
+    let time = startTime.addingTimeInterval(TimeInterval(hoursFromStart) * 3600)
+    return Date(timeIntervalSinceReferenceDate: time.timeIntervalSinceReferenceDate.rounded())
+  }
+
+  func snappedOffset(
+    _ targetOffset: CGFloat,
+    releasedAt releaseOffset: CGFloat,
+    direction: TimeSnapper.Direction,
+    viewWidth: CGFloat,
+    currentDate: Date
+  ) -> CGFloat {
+    guard let hourStart = dates.first,
+      let target = time(atOffset: targetOffset, viewWidth: viewWidth),
+      let release = time(atOffset: releaseOffset, viewWidth: viewWidth)
+    else {
+      return targetOffset
+    }
+
+    let snapper = TimeSnapper(currentDate: currentDate, hourStart: hourStart)
+    let settled = snapper.settledTime(for: target, releasedAt: release, direction: direction)
+    return scrollOffset(for: settled, viewWidth: viewWidth) ?? targetOffset
+  }
+
+  func isAtCurrentTime(offset: CGFloat, viewWidth: CGFloat, currentDate: Date) -> Bool {
+    guard let time = time(atOffset: offset, viewWidth: viewWidth) else { return false }
+    return abs(time.timeIntervalSince(currentDate)) < Self.liveModeTolerance
   }
 
   func edgeAction(forOffset offset: CGFloat, viewWidth: CGFloat) -> EdgeAction {
@@ -79,7 +106,7 @@ struct TimeBarTimeline {
     if offset > contentWidth - viewWidth - edgeThreshold {
       return .append
     }
-    
+
     return .none
   }
 

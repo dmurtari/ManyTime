@@ -10,7 +10,6 @@ import SwiftUI
 
 struct TimeRockerControl: View {
   @Environment(TimeManager.self) private var timeManager
-  @Environment(TimeViewPosition.self) private var timeViewPosition
 
   @State private var rockerOffset: CGFloat = 0
   @State private var isDragging = false
@@ -19,7 +18,8 @@ struct TimeRockerControl: View {
   @State private var dragStartOffset: CGFloat = 0
   @State private var dragBaseTime: Date = Date()
   @State private var cumulativePixels: CGFloat = 0
-  @State private var travelLimit: CGFloat = (Constants.AppViewConstants.timeMenuWidth / 2) - Self.rockerRadius - 2
+  @State private var travelLimit: CGFloat =
+    (Constants.AppViewConstants.timeMenuWidth / 2) - Self.rockerRadius - 2
 
   #if os(macOS)
     private static let controlHeight: CGFloat = 20
@@ -91,6 +91,7 @@ struct TimeRockerControl: View {
       .onEnded { _ in
         isDragging = false
         stopContinuousScrolling()
+        settleTime()
       }
   }
 
@@ -106,16 +107,24 @@ struct TimeRockerControl: View {
 
         cumulativePixels += scrollDelta
 
-        for i in timeViewPosition.scrollPositions.indices {
-          let currentPosition = timeViewPosition.scrollPositions[i].x ?? 0
-          let newPosition = currentPosition + scrollDelta
-          timeViewPosition.scrollPositions[i] = ScrollPosition(x: newPosition)
-        }
-
         let hoursOffset = cumulativePixels / Constants.TimeBarConstants.timeViewSide
         let newTime = dragBaseTime.addingTimeInterval(hoursOffset * 3600)
         timeManager.setFixedTime(newTime)
       }
+  }
+
+  private func settleTime() {
+    guard case .fixed(let date) = timeManager.timeMode else { return }
+
+    let direction: TimeSnapper.Direction = rockerOffsetClamped >= 0 ? .later : .earlier
+    let snapper = TimeSnapper(currentDate: timeManager.currentDate)
+    let settledDate = snapper.settledTime(for: date, releasedAt: date, direction: direction)
+
+    if settledDate == timeManager.currentDate {
+      timeManager.switchToCurrent()
+    } else {
+      timeManager.setFixedTime(settledDate)
+    }
   }
 
   private func stopContinuousScrolling() {
@@ -132,7 +141,6 @@ struct TimeRockerControl: View {
 
 #Preview {
   TimeRockerControl()
-    .environment(TimeViewPosition())
     .environment(TimeManager())
     .frame(width: 350)
 }

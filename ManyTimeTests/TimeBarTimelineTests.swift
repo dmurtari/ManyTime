@@ -7,7 +7,9 @@ struct TimeBarTimelineTests {
   private let utc = TimeZone(identifier: "UTC")!
   private let newYork = TimeZone(identifier: "America/New_York")!
 
-  private func makeTimeline(around date: Date, in timeZone: TimeZone, batchSize: Int = 3) -> TimeBarTimeline {
+  private func makeTimeline(around date: Date, in timeZone: TimeZone, batchSize: Int = 3)
+    -> TimeBarTimeline
+  {
     var timeline = TimeBarTimeline(timeZone: timeZone, hourWidth: 30, batchSize: batchSize)
     timeline.reset(around: date, in: timeZone)
     return timeline
@@ -56,6 +58,10 @@ struct TimeBarTimelineTests {
     #expect(timeline.scrollOffset(for: .now, viewWidth: 300) == nil)
     #expect(timeline.time(atOffset: 0, viewWidth: 300) == nil)
     #expect(timeline.edgeAction(forOffset: 0, viewWidth: 300) == .none)
+    #expect(
+      timeline.snappedOffset(
+        42, releasedAt: 0, direction: .later, viewWidth: 300, currentDate: .now) == 42)
+    #expect(!timeline.isAtCurrentTime(offset: 0, viewWidth: 300, currentDate: .now))
   }
 
   @Test(arguments: [
@@ -129,5 +135,31 @@ struct TimeBarTimelineTests {
   func edgeActionNearEdges(offset: Double, expected: TimeBarTimeline.EdgeAction) {
     let timeline = makeTimeline(around: date("2026-05-10T14:00:00Z"), in: utc, batchSize: 10)
     #expect(timeline.edgeAction(forOffset: offset, viewWidth: 60) == expected)
+  }
+
+  @Test func snapsToLocalHalfHourInNonWholeHourZone() throws {
+    let kathmandu = TimeZone(identifier: "Asia/Kathmandu")!
+    let timeline = makeTimeline(around: date("2026-05-10T14:20:00Z"), in: kathmandu)
+    let offset = try #require(
+      timeline.scrollOffset(for: date("2026-05-10T13:16:00Z"), viewWidth: 300))
+
+    let snapped = timeline.snappedOffset(
+      offset,
+      releasedAt: offset - 60,
+      direction: .later,
+      viewWidth: 300,
+      currentDate: date("2026-05-12T00:00:00Z")
+    )
+    #expect(timeline.time(atOffset: snapped, viewWidth: 300) == date("2026-05-10T13:15:00Z"))
+  }
+
+  @Test(arguments: [(3.0, true), (-3.0, true), (60.0, false)])
+  func isAtCurrentTimeWithinTolerance(secondsFromNow: Double, expected: Bool) throws {
+    let timeline = makeTimeline(around: date("2026-05-10T14:00:00Z"), in: utc)
+    let now = date("2026-05-10T12:35:00Z")
+    let offset = try #require(
+      timeline.scrollOffset(for: now.addingTimeInterval(secondsFromNow), viewWidth: 300))
+
+    #expect(timeline.isAtCurrentTime(offset: offset, viewWidth: 300, currentDate: now) == expected)
   }
 }
