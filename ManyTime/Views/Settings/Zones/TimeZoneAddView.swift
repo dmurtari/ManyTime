@@ -106,15 +106,14 @@ struct TimeZoneAddView: View {
 
           TextField("Display Name", text: $viewModel.displayName, prompt: Text(viewModel.defaultDisplayName))
         }
-
-        Section {
-          Button("Add") { save() }
-            .keyboardShortcut(.defaultAction)
-            .disabled(viewModel.selection == nil)
-            .frame(maxWidth: .infinity, alignment: .trailing)
-        }
       }
       .formStyle(.grouped)
+      .toolbar {
+        ToolbarItem(placement: .confirmationAction) {
+          Button(role: .confirm) { save() }
+            .disabled(viewModel.selection == nil)
+        }
+      }
     #endif
   }
 

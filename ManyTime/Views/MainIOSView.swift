@@ -49,7 +49,7 @@ import SwiftUI
                   }
                 }
                 // Prevents swipe-to-delete from conflicting with time bar drags
-                .deleteDisabled(editMode != .active)
+                .deleteDisabled(!editMode.isEditing)
               }
               .onMove { offsets, destination in
                 timeZoneManager.moveDisplayedTimeZones(from: offsets, to: destination)
@@ -60,6 +60,7 @@ import SwiftUI
             }
           }
         }
+        .environment(\.editMode, $editMode)
         .listStyle(.plain)
         .frame(maxHeight: .infinity)
         .navigationTitle("Time Zones")
@@ -76,8 +77,18 @@ import SwiftUI
             }
           }
 
+          ToolbarSpacer(.fixed, placement: .topBarTrailing)
+
           ToolbarItem(placement: .topBarTrailing) {
-            EditButton()
+            if editMode.isEditing {
+              Button(role: .confirm) {
+                withAnimation { editMode = .inactive }
+              }
+            } else {
+              Button("Edit") {
+                withAnimation { editMode = .active }
+              }
+            }
           }
         }
         .sheet(isPresented: $showingAdd) {
@@ -86,7 +97,7 @@ import SwiftUI
               .navigationTitle("Add a Time Zone")
               .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                  Button("Done") { showingAdd = false }
+                  Button(role: .close) { showingAdd = false }
                 }
               }
           }
@@ -120,7 +131,6 @@ import SwiftUI
           }
         }
       }
-      .environment(\.editMode, $editMode)
       .environment(timeViewPosition)
     }
 
