@@ -51,6 +51,12 @@ struct IOSSettingsView: View {
         Text("Add the device’s current time zone to the list.")
       }
 
+      Section {
+        Toggle("Haptic Feedback", isOn: $preferences.hapticFeedbackOnScroll)
+      } footer: {
+        Text("Use haptic feedback when interacting with the time.")
+      }
+
     }
     .onAppear {
       if presetFormats.contains(preferences.dropdownTimeFormat) {

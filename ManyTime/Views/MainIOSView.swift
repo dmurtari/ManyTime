@@ -20,6 +20,7 @@ import SwiftUI
     @State private var editMode: EditMode = .inactive
     @State private var isDeleteEnabled = false
     @State private var editingTimeZoneID: UUID?
+    @State private var resetFeedbackTrigger = 0
 
     var body: some View {
       NavigationStack {
@@ -133,6 +134,7 @@ import SwiftUI
             Button("Back to Present", systemImage: "arrow.uturn.backward") {
               timeViewPosition.indexScrolledByUser = nil
               timeManager.switchToCurrent()
+              resetFeedbackTrigger += 1
             }
             .buttonStyle(.glass)
           }
@@ -144,6 +146,9 @@ import SwiftUI
       }
       .padding(.horizontal)
       .animation(.smooth, value: timeManager.isShowingCurrentTime)
+      .sensoryFeedback(.impact, trigger: resetFeedbackTrigger) { _, _ in
+        preferences.hapticFeedbackOnScroll
+      }
     }
 
     @ViewBuilder

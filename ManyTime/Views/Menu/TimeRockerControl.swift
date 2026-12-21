@@ -18,6 +18,9 @@ struct TimeRockerControl: View {
   @State private var dragStartOffset: CGFloat = 0
   @State private var dragBaseTime: Date = Date()
   @State private var cumulativePixels: CGFloat = 0
+  @State private var scrubbedHour: Date?
+  @State private var lastHourTickAt: Date?
+  @State private var isPastCurrentTime: Bool?
   @State private var travelLimit: CGFloat =
     (Constants.AppViewConstants.timeMenuWidth / 2) - Self.rockerRadius - 2
 
@@ -28,6 +31,7 @@ struct TimeRockerControl: View {
   #endif
   private static let rockerRadius: CGFloat = (Self.controlHeight / 2) - 2
   private static let scrollTickInterval: Double = 1 / 60
+  private static let minHourTickInterval: TimeInterval = 0.06
 
   var body: some View {
     GeometryReader { geometry in
@@ -59,6 +63,7 @@ struct TimeRockerControl: View {
       }
     }
     .frame(height: Self.controlHeight)
+    .timeScrubFeedback(hour: scrubbedHour, isPastCurrentTime: isPastCurrentTime)
   }
 
   private var rockerOffsetClamped: CGFloat {
@@ -110,7 +115,23 @@ struct TimeRockerControl: View {
         let hoursOffset = cumulativePixels / Constants.TimeBarConstants.timeViewSide
         let newTime = dragBaseTime.addingTimeInterval(hoursOffset * 3600)
         timeManager.setFixedTime(newTime)
+        updateScrubFeedback(for: newTime)
       }
+  }
+
+  private func updateScrubFeedback(for time: Date) {
+    isPastCurrentTime = time >= timeManager.currentDate
+
+    let now = Date()
+    let hour = Calendar.current.dateInterval(of: .hour, for: time)?.start
+    guard hour != scrubbedHour else { return }
+
+    if let lastHourTickAt, now.timeIntervalSince(lastHourTickAt) < Self.minHourTickInterval {
+      return
+    }
+
+    scrubbedHour = hour
+    lastHourTickAt = now
   }
 
   private func settleTime() {
@@ -130,6 +151,9 @@ struct TimeRockerControl: View {
   private func stopContinuousScrolling() {
     scrollCancellable?.cancel()
     scrollCancellable = nil
+    scrubbedHour = nil
+    lastHourTickAt = nil
+    isPastCurrentTime = nil
   }
 
   private func centerRocker() {

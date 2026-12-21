@@ -31,7 +31,11 @@ import ServiceManagement
 
   @AppStorage("showRockerControls") var showRockerControls = true
 
-  @AppStorage("hapticFeedbackOnScroll") var hapticFeedbackOnScroll = false
+  #if os(iOS)
+    @AppStorage("hapticFeedbackOnScroll") var hapticFeedbackOnScroll = true
+  #else
+    @AppStorage("hapticFeedbackOnScroll") var hapticFeedbackOnScroll = false
+  #endif
 
   @AppStorage("showDeviceTimeZone") var showDeviceTimeZone = false
 

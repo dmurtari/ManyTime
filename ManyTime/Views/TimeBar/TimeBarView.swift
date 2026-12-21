@@ -149,14 +149,7 @@ struct TimeBarView: View {
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .contentShape(Rectangle())
     #endif
-    .sensoryFeedback(.alignment, trigger: isPastCurrentTime) { old, new in
-      guard preferences.hapticFeedbackOnScroll else { return false }
-      return old != nil && new != nil
-    }
-    .sensoryFeedback(.alignment, trigger: scrolledHour) { old, new in
-      guard preferences.hapticFeedbackOnScroll else { return false }
-      return old != nil && new != nil
-    }
+    .timeScrubFeedback(hour: scrolledHour, isPastCurrentTime: isPastCurrentTime)
     .onGeometryChange(for: CGFloat.self) { proxy in
       proxy.size.width
     } action: { newWidth in
