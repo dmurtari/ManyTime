@@ -119,22 +119,31 @@ import SwiftUI
         }
         .safeAreaInset(edge: .bottom) {
           if preferences.showTimeBar && preferences.showRockerControls && !timeZoneManager.displayedTimeZones.isEmpty {
-            HStack {
-              Button("", systemImage: "arrow.uturn.backward.circle") {
-                timeViewPosition.indexScrolledByUser = nil
-                timeManager.switchToCurrent()
-              }
-              .disabled(timeManager.isShowingCurrentTime)
-
-              TimeRockerControl()
-            }
-            .padding()
-            .glassEffect(.regular, in: .rect(cornerRadius: 24))
-            .padding(.horizontal)
+            timeControls
           }
         }
       }
       .environment(timeViewPosition)
+    }
+
+    private var timeControls: some View {
+      GlassEffectContainer(spacing: 12) {
+        VStack(spacing: 12) {
+          if !timeManager.isShowingCurrentTime {
+            Button("Back to Present", systemImage: "arrow.uturn.backward") {
+              timeViewPosition.indexScrolledByUser = nil
+              timeManager.switchToCurrent()
+            }
+            .buttonStyle(.glass)
+          }
+
+          TimeRockerControl()
+            .padding()
+            .glassEffect(.regular, in: .rect(cornerRadius: 24))
+        }
+      }
+      .padding(.horizontal)
+      .animation(.smooth, value: timeManager.isShowingCurrentTime)
     }
 
     @ViewBuilder
