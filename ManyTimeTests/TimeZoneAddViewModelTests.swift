@@ -9,8 +9,16 @@ struct TimeZoneAddViewModelTests {
     name: "Asia/Tokyo", rawOffsetInMinutes: 540
   )
 
+  private func makeManager() -> TimeZoneManager {
+    let preferences = AppPreferences.shared
+    let previous = preferences.showDeviceTimeZone
+    defer { preferences.showDeviceTimeZone = previous }
+    preferences.showDeviceTimeZone = false
+    return TimeZoneManager(userDefaults: MockUserDefaults())
+  }
+
   @Test func citySelectionAndNames() {
-    let manager = TimeZoneManager(userDefaults: MockUserDefaults())
+    let manager = makeManager()
     var viewModel = TimeZoneAddViewModel()
     #expect(viewModel.selection == nil)
     viewModel.selectedCity = tokyo
@@ -31,7 +39,7 @@ struct TimeZoneAddViewModelTests {
   }
 
   @Test func invalidSelectionDoesNotSaveOrReset() {
-    let manager = TimeZoneManager(userDefaults: MockUserDefaults())
+    let manager = makeManager()
     var viewModel = TimeZoneAddViewModel()
     viewModel.selectedCity = CityTimeZone(
       id: "tokyo", city: "Tokyo", countryCode: "JP",
@@ -47,7 +55,7 @@ struct TimeZoneAddViewModelTests {
   }
 
   @Test func fixedOffsetAndCustomName() throws {
-    let manager = TimeZoneManager(userDefaults: MockUserDefaults())
+    let manager = makeManager()
     var viewModel = TimeZoneAddViewModel()
     viewModel.mode = .offset
     viewModel.offsetMinutes = 330
