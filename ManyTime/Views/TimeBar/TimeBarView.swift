@@ -17,12 +17,11 @@ struct TimeBarView: View {
   var positionInList: Int
 
   @State private var timeline = TimeBarTimeline()
-  @State private var currentScrollX: CGFloat = 0
+  @State private var snapState = TimeSnapState()
   @State private var viewWidth: CGFloat = Constants.AppViewConstants.timeMenuWidth
   @State private var scrolledHour: Date?
   @State private var isPastCurrentTime: Bool?
   @State private var lastScrollTime: Date?
-  @State private var scrollDirection: TimeSnapper.Direction = .later
 
   @StateObject private var preferences = AppPreferences.shared
 
@@ -87,15 +86,7 @@ struct TimeBarView: View {
       #endif
     }
     .scrollPosition($timeViewPosition.scrollPositions[positionInList])
-    .scrollTargetBehavior(
-      TimeSnapBehavior(
-        timeline: timeline,
-        releaseOffset: currentScrollX,
-        direction: scrollDirection,
-        currentDate: timeManager.currentDate,
-        isEnabled: timeViewPosition.indexScrolledByUser == positionInList
-      )
-    )
+    .scrollTargetBehavior(TimeSnapBehavior(timeline: timeline, state: snapState))
     .onScrollGeometryChange(for: CGFloat.self) { geo in
       geo.contentOffset.x
     } action: { oldX, newX in
@@ -103,7 +94,7 @@ struct TimeBarView: View {
         return
       }
 
-      currentScrollX = newX
+      snapState.offset = newX
 
       let scrollTime = timeline.time(atOffset: newX, viewWidth: viewWidth)
 
@@ -111,7 +102,7 @@ struct TimeBarView: View {
       case .prepend:
         let addedWidth = timeline.prepend()
         timeViewPosition.scrollPositions[positionInList] = ScrollPosition(
-          x: currentScrollX + addedWidth)
+          x: snapState.offset + addedWidth)
       case .append:
         timeline.append()
       case .none:
@@ -125,7 +116,7 @@ struct TimeBarView: View {
       timeManager.setFixedTime(scrollTime)
 
       if let lastScrollTime, scrollTime != lastScrollTime {
-        scrollDirection = scrollTime > lastScrollTime ? .later : .earlier
+        snapState.direction = scrollTime > lastScrollTime ? .later : .earlier
       }
       lastScrollTime = scrollTime
 
@@ -140,7 +131,7 @@ struct TimeBarView: View {
         lastScrollTime = nil
 
         let settledOnCurrentTime = timeline.isAtCurrentTime(
-          offset: currentScrollX, viewWidth: viewWidth, currentDate: timeManager.currentDate)
+          offset: snapState.offset, viewWidth: viewWidth, currentDate: timeManager.currentDate)
 
         if timeViewPosition.indexScrolledByUser == positionInList, settledOnCurrentTime {
           timeManager.switchToCurrent()
@@ -148,6 +139,7 @@ struct TimeBarView: View {
       }
       timeViewPosition.handleScrollPhase(
         newPhase, at: positionInList, timeMode: timeManager.timeMode)
+      snapState.isEnabled = timeViewPosition.indexScrolledByUser == positionInList
     }
     .scrollIndicators(preferences.showRockerControls ? .never : .hidden)
     #if os(macOS)
@@ -225,6 +217,7 @@ struct TimeBarView: View {
       guard case .current = newMode else { return }
 
       timeViewPosition.indexScrolledByUser = nil
+      snapState.isEnabled = false
 
       logger.log("Switched to current time, resetting date array")
       timeline.reset(around: timeManager.displayDate, in: timeZone)
@@ -253,22 +246,25 @@ struct TimeBarView: View {
   }
 }
 
+final class TimeSnapState {
+  var offset: CGFloat = 0
+  var direction: TimeSnapper.Direction = .later
+  var isEnabled = false
+}
+
 struct TimeSnapBehavior: ScrollTargetBehavior {
   let timeline: TimeBarTimeline
-  let releaseOffset: CGFloat
-  let direction: TimeSnapper.Direction
-  let currentDate: Date
-  let isEnabled: Bool
+  let state: TimeSnapState
 
   func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
-    guard isEnabled else { return }
+    guard state.isEnabled else { return }
 
     target.rect.origin.x = timeline.snappedOffset(
       target.rect.minX,
-      releasedAt: releaseOffset,
-      direction: direction,
+      releasedAt: state.offset,
+      direction: state.direction,
       viewWidth: context.containerSize.width,
-      currentDate: currentDate
+      currentDate: .now
     )
   }
 }
