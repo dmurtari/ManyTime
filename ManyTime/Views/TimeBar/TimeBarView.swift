@@ -250,6 +250,7 @@ final class TimeSnapState {
   var offset: CGFloat = 0
   var direction: TimeSnapper.Direction = .later
   var isEnabled = false
+  var containerWidth: CGFloat?
 }
 
 struct TimeSnapBehavior: ScrollTargetBehavior {
@@ -257,6 +258,14 @@ struct TimeSnapBehavior: ScrollTargetBehavior {
   let state: TimeSnapState
 
   func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
+    let newWidth = context.containerSize.width
+    defer { state.containerWidth = newWidth }
+
+    if let oldWidth = state.containerWidth, oldWidth != newWidth {
+      target.rect.origin.x = state.offset + (oldWidth - newWidth) / 2
+      return
+    }
+
     guard state.isEnabled else { return }
 
     target.rect.origin.x = timeline.snappedOffset(

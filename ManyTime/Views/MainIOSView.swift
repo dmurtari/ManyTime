@@ -18,6 +18,7 @@ import SwiftUI
     @State private var showingAbout = false
     @State private var showingSettings = false
     @State private var editMode: EditMode = .inactive
+    @State private var isDeleteEnabled = false
     @State private var editingTimeZoneID: UUID?
 
     var body: some View {
@@ -49,7 +50,7 @@ import SwiftUI
                   }
                 }
                 // Prevents swipe-to-delete from conflicting with time bar drags
-                .deleteDisabled(!editMode.isEditing)
+                .deleteDisabled(!isDeleteEnabled)
               }
               .onMove { offsets, destination in
                 timeZoneManager.moveDisplayedTimeZones(from: offsets, to: destination)
@@ -83,10 +84,12 @@ import SwiftUI
             if editMode.isEditing {
               Button(role: .confirm) {
                 withAnimation { editMode = .inactive }
+                isDeleteEnabled = false
               }
             } else {
               Button("Edit") {
-                withAnimation { editMode = .active }
+                isDeleteEnabled = true
+                Task { withAnimation { editMode = .active } }
               }
             }
           }
