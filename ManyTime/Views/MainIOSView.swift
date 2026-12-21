@@ -43,15 +43,13 @@ import SwiftUI
                   timeZone: timeZone,
                   index: index
                 )
-                .swipeActions(edge: .trailing) {
-                  Button("Delete", systemImage: "trash", role: .destructive) {
-                    timeZoneManager.removeTimeZone(id: timeZone.id)
-                  }
+                .contextMenu {
                   Button("Edit Name", systemImage: "pencil") {
                     editingTimeZoneID = timeZone.id
                   }
-                  .tint(.blue)
                 }
+                // Prevents swipe-to-delete from conflicting with time bar drags
+                .deleteDisabled(editMode != .active)
               }
               .onMove { offsets, destination in
                 timeZoneManager.moveDisplayedTimeZones(from: offsets, to: destination)
