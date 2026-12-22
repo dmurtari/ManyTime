@@ -173,6 +173,7 @@ struct TimeBarView: View {
     #else
       .overlay(alignment: .bottom) {
         playhead
+          .offset(y: 1)
       }
     #endif
     .onAppear {
@@ -235,17 +236,11 @@ struct TimeBarView: View {
   }
 
   private var playhead: some View {
-    #if os(macOS)
-      let height = Constants.TimeBarConstants.timeViewSide + 2
-    #else
-      let height = Constants.TimeBarConstants.timeViewSide
-    #endif
-
-    return Rectangle()
+    Rectangle()
       .fill(.white)
-      .frame(width: 2, height: height)
-      .padding(.horizontal, 0.75)
-      .background(.black.opacity(0.45))
+      .frame(width: 2, height: Constants.TimeBarConstants.timeViewSide + 2)
+      .padding(.horizontal, 1)
+      .background(.black.opacity(0.6), ignoresSafeAreaEdges: [])
   }
 
   private func scrollToTime(_ time: Date) {

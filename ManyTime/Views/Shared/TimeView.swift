@@ -42,17 +42,57 @@ struct TimeView: View {
     return formattedOffset
   }
 
-  var readableDate: String {
+  var readableDate: AttributedString {
+    Self.readableDate(for: displayDate, in: timeZone.timeZoneObject, now: timeManager.currentDate)
+  }
+
+  static let differentDayColor = Color.indigo
+
+  static func readableDate(
+    for date: Date,
+    in timeZone: TimeZone,
+    now: Date,
+    deviceTimeZone: TimeZone = .current
+  ) -> AttributedString {
     var format = Date.FormatStyle()
       .weekday(.abbreviated)
       .month()
       .day()
 
-    format.timeZone = timeZone.timeZoneObject
+    format.timeZone = timeZone
 
-    return displayDate.formatted(
-      format
-    )
+    var result = format.attributedStyle.format(date)
+    let dayOffset = dayOffset(for: date, in: timeZone, now: now, deviceTimeZone: deviceTimeZone)
+    guard dayOffset != 0 else { return result }
+
+    for run in result.runs where run.foundation.dateField == .weekday {
+      result[run.range].foregroundColor = differentDayColor
+      result[run.range].inlinePresentationIntent = .stronglyEmphasized
+    }
+
+    var marker = AttributedString(dayOffset > 0 ? "+\(dayOffset)" : "−\(abs(dayOffset))")
+    marker.foregroundColor = differentDayColor
+    marker.inlinePresentationIntent = .stronglyEmphasized
+    return marker + AttributedString(" · ") + result
+  }
+
+  static func dayOffset(
+    for date: Date,
+    in timeZone: TimeZone,
+    now: Date,
+    deviceTimeZone: TimeZone = .current
+  ) -> Int {
+    var calendar = Calendar.current
+    calendar.timeZone = timeZone
+    let rowDay = calendar.dateComponents([.year, .month, .day], from: date)
+    calendar.timeZone = deviceTimeZone
+    let deviceDay = calendar.dateComponents([.year, .month, .day], from: now)
+
+    guard let rowStart = calendar.date(from: rowDay),
+      let deviceStart = calendar.date(from: deviceDay)
+    else { return 0 }
+
+    return calendar.dateComponents([.day], from: deviceStart, to: rowStart).day ?? 0
   }
 
   var readableTimeZone: String {
@@ -192,7 +232,7 @@ struct TimeView: View {
           .monospacedDigit()
         }
 
-        Text("\(readableDate)")
+        Text(readableDate)
           .font(.system(size: 14))
           .foregroundStyle(.secondary)
       }
