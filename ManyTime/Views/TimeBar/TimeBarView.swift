@@ -236,11 +236,11 @@ struct TimeBarView: View {
   }
 
   private var playhead: some View {
-    Rectangle()
+    Capsule()
       .fill(.white)
       .frame(width: 2, height: Constants.TimeBarConstants.timeViewSide + 2)
-      .padding(.horizontal, 1)
-      .background(.black.opacity(0.6), ignoresSafeAreaEdges: [])
+      .padding(1)
+      .background(.black.opacity(0.6), in: Capsule())
   }
 
   private func scrollToTime(_ time: Date) {
