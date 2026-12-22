@@ -15,11 +15,11 @@ There's no notarized version (yet?) since I haven't committed to paying for an A
 
 **Use horizontal scroll to manipulate the time, to view what time it is across your timezones.**
 
-<video src="https://codeberg.org/dmurtari/ManyTime/media/branch/main/images/scrolling.mp4" controls width="300"></video>
+![Scrolling to change the displayed time](images/scrolling.mp4){width=300}
 
 ## Installation
 
-Either downloed the latest Release from [Releases](https://codeberg.org/dmurtari/ManyTime/releases), or via Homebrew:
+Either downloed the latest Release from [Releases](https://gitlab.com/dmurtari/ManyTime/-/releases), or via Homebrew:
 
 ```sh
 brew tap dmurtari/tap

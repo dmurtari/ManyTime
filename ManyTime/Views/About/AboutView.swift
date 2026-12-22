@@ -40,7 +40,7 @@ struct AboutView: View {
         .font(.caption)
         .foregroundColor(.secondary)
 
-      Link("https://codeberg.org/dmurtari/ManyTime", destination: repositoryURL!)
+      Link("https://gitlab.com/dmurtari/ManyTime", destination: repositoryURL!)
         .font(.caption)
         .focusable(false)
 
@@ -76,7 +76,7 @@ struct AboutView: View {
   }
 
   private var repositoryURL: URL? {
-    return URL(string: "https://codeberg.org/dmurtari/ManyTime")
+    return URL(string: "https://gitlab.com/dmurtari/ManyTime")
   }
 }
 #Preview {
