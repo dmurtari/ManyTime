@@ -25,6 +25,8 @@ struct TimeBarView: View {
 
   @StateObject private var preferences = AppPreferences.shared
 
+  private static let barCornerRadius: CGFloat = 8
+
   private let logger = Logger(subsystem: "com.dmurtari.ManyTime", category: "TimeBarView")
 
   var body: some View {
@@ -158,17 +160,19 @@ struct TimeBarView: View {
       scrollToTime(timeManager.displayDate)
     }
     #if os(macOS)
+      .clipShape(RoundedRectangle(cornerRadius: Self.barCornerRadius))
+    #else
+      .clipShape(
+        BottomBarShape(
+          barHeight: Constants.TimeBarConstants.timeViewSide, cornerRadius: Self.barCornerRadius))
+    #endif
+    #if os(macOS)
       .overlay {
-        Rectangle()
-        .fill(.black)
-        .frame(width: 2)
-        .padding(.vertical, -1)
+        playhead
       }
     #else
       .overlay(alignment: .bottom) {
-        Rectangle()
-        .fill(.black)
-        .frame(width: 2, height: Constants.TimeBarConstants.timeViewSide)
+        playhead
       }
     #endif
     .onAppear {
@@ -230,12 +234,36 @@ struct TimeBarView: View {
     }
   }
 
+  private var playhead: some View {
+    #if os(macOS)
+      let height = Constants.TimeBarConstants.timeViewSide + 2
+    #else
+      let height = Constants.TimeBarConstants.timeViewSide
+    #endif
+
+    return Rectangle()
+      .fill(.white)
+      .frame(width: 2, height: height)
+      .padding(.horizontal, 0.75)
+      .background(.black.opacity(0.45))
+  }
+
   private func scrollToTime(_ time: Date) {
     guard let targetScrollX = timeline.scrollOffset(for: time, viewWidth: viewWidth) else {
       return
     }
 
     timeViewPosition.scrollPositions[positionInList] = ScrollPosition(x: targetScrollX)
+  }
+}
+
+private struct BottomBarShape: Shape {
+  let barHeight: CGFloat
+  let cornerRadius: CGFloat
+
+  func path(in rect: CGRect) -> Path {
+    let barRect = CGRect(x: rect.minX, y: rect.maxY - barHeight, width: rect.width, height: barHeight)
+    return Path(roundedRect: barRect, cornerRadius: cornerRadius)
   }
 }
 

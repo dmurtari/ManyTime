@@ -32,6 +32,13 @@ struct TimeBarTimeView: View {
     Rectangle()
       .foregroundStyle(backgroundColor)
       .frame(width: CGFloat(dimension), height: CGFloat(dimension))
+      .overlay(alignment: .leading) {
+        if hour != 0 {
+          Rectangle()
+            .fill(.black.opacity(0.15))
+            .frame(width: 1)
+        }
+      }
       .overlay {
         displayContent
       }

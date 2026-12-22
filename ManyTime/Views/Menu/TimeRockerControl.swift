@@ -45,14 +45,13 @@ struct TimeRockerControl: View {
           .foregroundStyle(Color.primary.opacity(0.1))
 
         Circle()
-          #if os(macOS)
-            .fill(isDragging ? Color.accentColor : Color.secondary)
-          #else
-            .fill(Color.accentColor)
-          #endif
+          .fill(.white.opacity(isDragging ? 0.85 : 1))
+          .shadow(color: .black.opacity(isDragging ? 0 : 0.3), radius: 1.5, y: 0.5)
           .frame(width: Self.rockerRadius * 2, height: Self.rockerRadius * 2)
+          .glassEffect(isDragging ? .regular.interactive() : .identity, in: .circle)
+          .scaleEffect(isDragging ? 1.3 : 1)
+          .animation(.smooth(duration: 0.2), value: isDragging)
           .offset(x: rockerOffsetClamped)
-          .shadow(radius: isDragging ? 4 : 2)
       }
       .gesture(dragGesture(in: geometry))
       .onChange(of: isDragging) { _, newValue in
