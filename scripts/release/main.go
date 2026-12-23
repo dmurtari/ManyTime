@@ -22,6 +22,10 @@ func main() {
 	}
 	app, notes := filepath.Clean(os.Args[1]), os.Args[2]
 
+	if out, err := exec.Command("xcrun", "stapler", "validate", app).CombinedOutput(); err != nil {
+		log.Fatalf("%s is not notarized:\n%s", app, out)
+	}
+
 	version := run(nil, "plutil", "-extract", "CFBundleShortVersionString", "raw", filepath.Join(app, "Contents/Info.plist"))
 	commit := run(nil, "git", "rev-parse", "HEAD")
 

@@ -2,8 +2,6 @@
 
 A Menu Bar time app for macOS, to help keep track of times in multiple time zones. 
 
-There's no notarized version (yet?) since I haven't committed to paying for an Apple Developer account... maybe someday.
-
 ## Features
 
 **Add multiple timezones to the Menu Bar, and view them in a dropdown window.**
