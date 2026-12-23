@@ -15,50 +15,45 @@ import SwiftUI
 
 struct AboutView: View {
   var body: some View {
-    VStack(spacing: 16) {
+    VStack(spacing: 20) {
       #if os(macOS)
         Image(nsImage: appIcon)
           .resizable()
           .aspectRatio(contentMode: .fit)
-          .frame(width: 180, height: 180)
+          .frame(width: 128, height: 128)
       #else
         Image("AboutIcon")
           .resizable()
           .aspectRatio(contentMode: .fit)
-          .frame(width: 180, height: 180)
-          .clipShape(RoundedRectangle(cornerRadius: 180 * 0.2237, style: .continuous))
+          .frame(width: 128, height: 128)
+          .clipShape(RoundedRectangle(cornerRadius: 128 * 0.2237, style: .continuous))
       #endif
 
-      Text("ManyTime")
-        .font(.headline)
+      VStack(spacing: 4) {
+        Text("ManyTime")
+          .font(.title2.bold())
+        Text("Version \(version)")
+          .font(.callout)
+          .foregroundStyle(.secondary)
+      }
 
-      Text("Version \(version)")
+      VStack(spacing: 4) {
+        Text("Domenic Murtari")
+        Link("gitlab.com/dmurtari/ManyTime", destination: repositoryURL!)
+          .focusable(false)
+      }
+      .font(.callout)
+
+      Divider()
+
+      DataAttributionText()
         .font(.caption)
-        .foregroundColor(.secondary)
-
-      Text("Domenic Murtari")
-        .font(.caption)
-        .foregroundColor(.secondary)
-
-      Link("https://gitlab.com/dmurtari/ManyTime", destination: repositoryURL!)
-        .font(.caption)
-        .focusable(false)
-
-      Text(
-        """
-        Time zone and city data from [GeoNames](https://www.geonames.org), \
-        used under [CC 4.0](https://creativecommons.org/licenses/by/4.0/). \
-        \nFiltered and reformatted for ManyTime.
-        """
-      )
-      .font(.caption2)
-      .foregroundStyle(.secondary)
-      .multilineTextAlignment(.center)
-      .frame(width: 400)
-      .fixedSize(horizontal: false, vertical: true)
+        .foregroundStyle(.secondary)
+        .multilineTextAlignment(.center)
     }
-    .padding()
-    .frame(minWidth: 280)
+    .padding(24)
+    .frame(width: 300)
+    .fixedSize(horizontal: false, vertical: true)
   }
 
   #if os(macOS)
@@ -79,6 +74,20 @@ struct AboutView: View {
     return URL(string: "https://gitlab.com/dmurtari/ManyTime")
   }
 }
+
+/// Required by the GeoNames CC BY 4.0 license.
+struct DataAttributionText: View {
+  var body: some View {
+    Text(
+      """
+      Time zone and city data from [GeoNames](https://www.geonames.org), \
+      used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). \
+      Filtered and reformatted for ManyTime.
+      """
+    )
+  }
+}
+
 #Preview {
   AboutView()
 }

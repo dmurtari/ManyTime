@@ -57,12 +57,23 @@ struct IOSSettingsView: View {
         Text("Use haptic feedback when interacting with the time.")
       }
 
+      Section {
+        LabeledContent("Version", value: version)
+      } header: {
+        Text("About")
+      } footer: {
+        DataAttributionText()
+      }
     }
     .onAppear {
       if presetFormats.contains(preferences.dropdownTimeFormat) {
         selectedPresetFormat = preferences.dropdownTimeFormat
       }
     }
+  }
+
+  private var version: String {
+    Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "N/A"
   }
 }
 
