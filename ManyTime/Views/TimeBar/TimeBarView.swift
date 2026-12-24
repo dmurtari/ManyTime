@@ -21,7 +21,6 @@ struct TimeBarView: View {
   @State private var viewWidth: CGFloat = Constants.AppViewConstants.timeMenuWidth
   @State private var scrolledHour: Date?
   @State private var isPastCurrentTime: Bool?
-  @State private var lastScrollTime: Date?
 
   @StateObject private var preferences = AppPreferences.shared
 
@@ -117,11 +116,6 @@ struct TimeBarView: View {
 
       timeManager.setFixedTime(scrollTime)
 
-      if let lastScrollTime, scrollTime != lastScrollTime {
-        snapState.direction = scrollTime > lastScrollTime ? .later : .earlier
-      }
-      lastScrollTime = scrollTime
-
       scrolledHour = timeline.startOfHour(for: scrollTime)
       isPastCurrentTime = scrollTime >= timeManager.currentDate
     }
@@ -130,7 +124,6 @@ struct TimeBarView: View {
       if case .idle = newPhase {
         scrolledHour = nil
         isPastCurrentTime = nil
-        lastScrollTime = nil
 
         let settledOnCurrentTime = timeline.isAtCurrentTime(
           offset: snapState.offset, viewWidth: viewWidth, currentDate: timeManager.currentDate)
@@ -264,7 +257,6 @@ private struct BottomBarShape: Shape {
 
 final class TimeSnapState {
   var offset: CGFloat = 0
-  var direction: TimeSnapper.Direction = .later
   var isEnabled = false
   var containerWidth: CGFloat?
 }
@@ -287,7 +279,6 @@ struct TimeSnapBehavior: ScrollTargetBehavior {
     target.rect.origin.x = timeline.snappedOffset(
       target.rect.minX,
       releasedAt: state.offset,
-      direction: state.direction,
       viewWidth: context.containerSize.width,
       currentDate: .now
     )

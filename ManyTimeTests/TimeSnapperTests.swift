@@ -4,8 +4,6 @@ import Testing
 @testable import ManyTime
 
 struct TimeSnapperTests {
-  typealias Direction = TimeSnapper.Direction
-
   private func time(_ clock: String) -> Date {
     let seconds = clock.count == 5 ? ":00" : ""
     return try! Date("2026-05-10T\(clock)\(seconds)Z", strategy: .iso8601)
@@ -14,23 +12,38 @@ struct TimeSnapperTests {
   private func settle(
     _ target: String,
     from release: String,
-    _ direction: Direction,
     now: String = "18:00",
     hourStart: Date = Date(timeIntervalSinceReferenceDate: 0)
   ) -> Date {
     TimeSnapper(currentDate: time(now), hourStart: hourStart)
-      .settledTime(for: time(target), releasedAt: time(release), direction: direction)
+      .settledTime(for: time(target), releasedAt: time(release))
   }
 
   @Test(arguments: [
-    ("12:44", Direction.later, "12:45"),
-    ("12:44", .earlier, "12:40"),
-    ("12:40:36", .later, "12:40"),
-    ("12:39:24", .earlier, "12:40"),
-    ("12:45", .later, "12:45"),
+    ("12:41", "12:40"),
+    ("12:42:29", "12:40"),
+    ("12:42:31", "12:45"),
+    ("12:44", "12:45"),
+    ("12:45", "12:45"),
   ])
-  func slowReleaseRoundsForward(release: String, direction: Direction, expected: String) {
-    #expect(settle(release, from: release, direction) == time(expected))
+  func slowReleaseRoundsToNearest(release: String, expected: String) {
+    #expect(settle(release, from: release) == time(expected))
+  }
+
+  @Test(arguments: [
+    ("12:42:20", "12:41:30", "12:40"),
+    ("12:42:40", "12:43:30", "12:45"),
+  ])
+  func smallCoastRoundsToNearest(target: String, release: String, expected: String) {
+    #expect(settle(target, from: release) == time(expected))
+  }
+
+  @Test(arguments: [
+    ("12:43", "12:41", "12:45"),
+    ("12:42", "12:44", "12:40"),
+  ])
+  func flingRoundsInItsDirection(target: String, release: String, expected: String) {
+    #expect(settle(target, from: release) == time(expected))
   }
 
   @Test(arguments: [
@@ -39,26 +52,24 @@ struct TimeSnapperTests {
     ("12:18:24", "12:04", "12:20"),
   ])
   func flingSnapsToHalfHourWithinHalfItsCoast(target: String, release: String, expected: String) {
-    #expect(settle(target, from: release, .later) == time(expected))
+    #expect(settle(target, from: release) == time(expected))
   }
 
   @Test(arguments: [
-    ("12:38", Direction.earlier, "12:36"),
-    ("12:38", .later, "12:40"),
-    ("12:35:30", .later, "12:36"),
-    ("12:37:30", .later, "12:40"),
+    ("12:38", "12:36"),
+    ("12:34", "12:36"),
+    ("12:38:31", "12:40"),
+    ("12:33:29", "12:35"),
   ])
-  func slowReleasePullsForwardToCurrentTime(
-    release: String, direction: Direction, expected: String
-  ) {
-    #expect(settle(release, from: release, direction, now: "12:36") == time(expected))
+  func slowReleasePullsToNearbyCurrentTime(release: String, expected: String) {
+    #expect(settle(release, from: release, now: "12:36") == time(expected))
   }
 
   @Test func flingPrefersCurrentTimeOverHalfHour() {
-    #expect(settle("12:30", from: "12:00", .later, now: "12:35") == time("12:35"))
+    #expect(settle("12:30", from: "12:00", now: "12:35") == time("12:35"))
   }
 
   @Test func halfHoursFollowTheLocalHour() {
-    #expect(settle("13:16", from: "12:00", .later, hourStart: time("11:15")) == time("13:15"))
+    #expect(settle("13:16", from: "12:00", hourStart: time("11:15")) == time("13:15"))
   }
 }

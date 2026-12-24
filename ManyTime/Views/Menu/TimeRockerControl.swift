@@ -32,6 +32,7 @@ struct TimeRockerControl: View {
   private static let rockerRadius: CGFloat = (Self.controlHeight / 2) - 2
   private static let scrollTickInterval: Double = 1 / 60
   private static let minHourTickInterval: TimeInterval = 0.06
+  private static let settleCoastDuration: TimeInterval = 1 / 30
 
   var body: some View {
     GeometryReader { geometry in
@@ -69,6 +70,13 @@ struct TimeRockerControl: View {
     min(max(rockerOffset, -travelLimit), travelLimit)
   }
 
+  private var scrollPixelsPerTick: CGFloat {
+    let speedMultiplier: CGFloat = 0.3
+    let normalized = rockerOffsetClamped / travelLimit
+    let curved = normalized * abs(normalized)
+    return curved * travelLimit * speedMultiplier
+  }
+
   private func dragGesture(in geometry: GeometryProxy) -> some Gesture {
     let travel = geometry.size.width / 2 - Self.rockerRadius - 2
 
@@ -104,12 +112,7 @@ struct TimeRockerControl: View {
     scrollCancellable = Timer.publish(every: Self.scrollTickInterval, on: .main, in: .common)
       .autoconnect()
       .sink { [self] _ in
-        let speedMultiplier: CGFloat = 0.3
-        let normalized = rockerOffsetClamped / travelLimit
-        let curved = normalized * abs(normalized)
-        let scrollDelta = curved * travelLimit * speedMultiplier
-
-        cumulativePixels += scrollDelta
+        cumulativePixels += scrollPixelsPerTick
 
         let hoursOffset = cumulativePixels / Constants.TimeBarConstants.timeViewSide
         let newTime = dragBaseTime.addingTimeInterval(hoursOffset * 3600)
@@ -136,9 +139,13 @@ struct TimeRockerControl: View {
   private func settleTime() {
     guard case .fixed(let date) = timeManager.timeMode else { return }
 
-    let direction: TimeSnapper.Direction = rockerOffsetClamped >= 0 ? .later : .earlier
+    let secondsPerTick = scrollPixelsPerTick / Constants.TimeBarConstants.timeViewSide * 3600
+    let projectedCoast = TimeInterval(secondsPerTick) / Self.scrollTickInterval * Self.settleCoastDuration
+    let threshold = TimeSnapper.slowReleaseThreshold
+    let coast = min(max(projectedCoast, -threshold), threshold)
+
     let snapper = TimeSnapper(currentDate: timeManager.currentDate)
-    let settledDate = snapper.settledTime(for: date, releasedAt: date, direction: direction)
+    let settledDate = snapper.settledTime(for: date.addingTimeInterval(coast), releasedAt: date)
 
     if settledDate == timeManager.currentDate {
       timeManager.switchToCurrent()

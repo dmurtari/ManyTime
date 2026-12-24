@@ -75,7 +75,6 @@ struct TimeBarTimeline {
   func snappedOffset(
     _ targetOffset: CGFloat,
     releasedAt releaseOffset: CGFloat,
-    direction: TimeSnapper.Direction,
     viewWidth: CGFloat,
     currentDate: Date
   ) -> CGFloat {
@@ -87,7 +86,7 @@ struct TimeBarTimeline {
     }
 
     let snapper = TimeSnapper(currentDate: currentDate, hourStart: hourStart)
-    let settled = snapper.settledTime(for: target, releasedAt: release, direction: direction)
+    let settled = snapper.settledTime(for: target, releasedAt: release)
     return scrollOffset(for: settled, viewWidth: viewWidth) ?? targetOffset
   }
 

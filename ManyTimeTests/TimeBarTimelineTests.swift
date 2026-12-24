@@ -60,7 +60,7 @@ struct TimeBarTimelineTests {
     #expect(timeline.edgeAction(forOffset: 0, viewWidth: 300) == .none)
     #expect(
       timeline.snappedOffset(
-        42, releasedAt: 0, direction: .later, viewWidth: 300, currentDate: .now) == 42)
+        42, releasedAt: 0, viewWidth: 300, currentDate: .now) == 42)
     #expect(!timeline.isAtCurrentTime(offset: 0, viewWidth: 300, currentDate: .now))
   }
 
@@ -146,7 +146,6 @@ struct TimeBarTimelineTests {
     let snapped = timeline.snappedOffset(
       offset,
       releasedAt: offset - 60,
-      direction: .later,
       viewWidth: 300,
       currentDate: date("2026-05-12T00:00:00Z")
     )
