@@ -73,3 +73,40 @@ struct TimeSnapperTests {
     #expect(settle("13:16", from: "12:00", hourStart: time("11:15")) == time("13:15"))
   }
 }
+
+struct TimeSnapperStepTests {
+  private func time(_ clock: String) -> Date {
+    let seconds = clock.count == 5 ? ":00" : ""
+    return try! Date("2026-05-10T\(clock)\(seconds)Z", strategy: .iso8601)
+  }
+
+  private func step(_ from: String, later: Bool, now: String = "18:00") -> Date {
+    TimeSnapper(currentDate: time(now)).steppedTime(from: time(from), later: later)
+  }
+
+  @Test(arguments: [
+    ("12:41", true, "12:45"),
+    ("12:41", false, "12:40"),
+    ("12:45", true, "12:50"),
+    ("12:45", false, "12:40"),
+    ("12:59:30", true, "13:00"),
+  ])
+  func stepsToNextMark(from: String, later: Bool, expected: String) {
+    #expect(step(from, later: later) == time(expected))
+  }
+
+  @Test(arguments: [
+    ("12:35", true, "12:37"),
+    ("12:40", false, "12:37"),
+    ("12:37", true, "12:40"),
+    ("12:37", false, "12:35"),
+  ])
+  func stopsAtCurrentTimeOnTheWay(from: String, later: Bool, expected: String) {
+    #expect(step(from, later: later, now: "12:37") == time(expected))
+  }
+
+  @Test(arguments: [(true, "12:40"), (false, "12:35")])
+  func leavesTheCurrentMinute(later: Bool, expected: String) {
+    #expect(step("12:37", later: later, now: "12:37:50") == time(expected))
+  }
+}

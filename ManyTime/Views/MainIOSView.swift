@@ -20,7 +20,6 @@ import SwiftUI
     @State private var editMode: EditMode = .inactive
     @State private var isDeleteEnabled = false
     @State private var editingTimeZoneID: UUID?
-    @State private var resetFeedbackTrigger = 0
 
     var body: some View {
       NavigationStack {
@@ -119,36 +118,23 @@ import SwiftUI
           }
         }
         .safeAreaInset(edge: .bottom) {
-          if preferences.showTimeBar && preferences.showRockerControls && !timeZoneManager.displayedTimeZones.isEmpty {
-            timeControls
+          if !timeZoneManager.displayedTimeZones.isEmpty {
+            VStack(spacing: 12) {
+              if preferences.showTimeBar && preferences.showRockerControls {
+                TimeRockerControl()
+                  .padding()
+                  .glassEffect(.regular, in: .rect(cornerRadius: 24))
+              }
+
+              TimeControlPill {
+                timeViewPosition.indexScrolledByUser = nil
+              }
+            }
+            .padding(.horizontal)
           }
         }
       }
       .environment(timeViewPosition)
-    }
-
-    private var timeControls: some View {
-      GlassEffectContainer(spacing: 12) {
-        VStack(spacing: 12) {
-          if !timeManager.isShowingCurrentTime {
-            Button("Back to Present", systemImage: "arrow.uturn.backward") {
-              timeViewPosition.indexScrolledByUser = nil
-              timeManager.switchToCurrent()
-              resetFeedbackTrigger += 1
-            }
-            .buttonStyle(.glass)
-          }
-
-          TimeRockerControl()
-            .padding()
-            .glassEffect(.regular, in: .rect(cornerRadius: 24))
-        }
-      }
-      .padding(.horizontal)
-      .animation(.smooth, value: timeManager.isShowingCurrentTime)
-      .sensoryFeedback(.impact, trigger: resetFeedbackTrigger) { _, _ in
-        preferences.hapticFeedbackOnScroll
-      }
     }
 
     @ViewBuilder

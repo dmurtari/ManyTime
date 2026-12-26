@@ -32,7 +32,7 @@ struct TimeZoneMenu: View {
             TimeView(timeZone: timeZone, index: index)
           }
 
-          if (preferences.showTimeBar && preferences.showRockerControls) {
+          if preferences.showTimeBar && preferences.showRockerControls {
             TimeRockerControl()
               .padding(.top, 8)
           }

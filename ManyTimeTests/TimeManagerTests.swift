@@ -108,6 +108,79 @@ struct TimeManagerTests {
     #expect(timeManager.isShowingCurrentTime == expected)
   }
 
+  @Test(
+    "offsetMinutes compares the displayed minute with the current minute",
+    arguments: [
+      (fixedOffset: 0.0, expected: 0),
+      (fixedOffset: 135 * 60.0, expected: 135),
+      (fixedOffset: -45 * 60.0, expected: -45),
+      (fixedOffset: 29.0, expected: 0),
+      (fixedOffset: 31.0, expected: 1),
+    ]
+  )
+  func testOffsetMinutes(fixedOffset: Double, expected: Int) {
+    let base = Calendar.current.date(
+      from: DateComponents(year: 2026, month: 1, day: 1, hour: 12, minute: 0, second: 30))!
+    timeManager.currentDate = base
+    timeManager.setFixedTime(base.addingTimeInterval(fixedOffset))
+
+    #expect(timeManager.offsetMinutes == expected)
+  }
+
+  @Test func offsetMinutesIsZeroInCurrentMode() {
+    timeManager.currentDate = Date(timeIntervalSince1970: 1000)
+    #expect(timeManager.offsetMinutes == 0)
+  }
+
+  private func localDate(hour: Int, minute: Int, second: Int = 0) -> Date {
+    Calendar.current.date(
+      from: DateComponents(year: 2026, month: 1, day: 1, hour: hour, minute: minute, second: second))!
+  }
+
+  @Test func settleOnCurrentDateSwitchesToCurrent() {
+    timeManager.currentDate = localDate(hour: 12, minute: 37, second: 20)
+    timeManager.setFixedTime(localDate(hour: 9, minute: 0))
+
+    timeManager.settle(on: timeManager.currentDate)
+
+    #expect(timeManager.timeMode == .current)
+  }
+
+  @Test func settleOnOtherDateFixesTime() {
+    timeManager.currentDate = localDate(hour: 12, minute: 37, second: 20)
+
+    timeManager.settle(on: localDate(hour: 14, minute: 0))
+
+    #expect(timeManager.timeMode == .fixed(localDate(hour: 14, minute: 0)))
+  }
+
+  @Test(arguments: [(true, 40), (false, 35)])
+  func stepTimeLeavesCurrentTime(later: Bool, expectedMinute: Int) {
+    timeManager.currentDate = localDate(hour: 12, minute: 37, second: 50)
+
+    timeManager.stepTime(later: later)
+
+    #expect(timeManager.timeMode == .fixed(localDate(hour: 12, minute: expectedMinute)))
+  }
+
+  @Test func repeatedStepsKeepMoving() {
+    timeManager.currentDate = localDate(hour: 12, minute: 37, second: 50)
+
+    timeManager.stepTime(later: true)
+    timeManager.stepTime(later: true)
+
+    #expect(timeManager.timeMode == .fixed(localDate(hour: 12, minute: 45)))
+  }
+
+  @Test func stepTimeStopsAtCurrentTime() {
+    timeManager.currentDate = localDate(hour: 12, minute: 37, second: 20)
+    timeManager.setFixedTime(localDate(hour: 12, minute: 35))
+
+    timeManager.stepTime(later: true)
+
+    #expect(timeManager.timeMode == .current)
+  }
+
   @Test("A closed menu resets the time after the delay")
   func testScheduledMenuReset() async throws {
     let fixedDate = Date(timeIntervalSince1970: 1000)

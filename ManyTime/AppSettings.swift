@@ -31,6 +31,10 @@ import ServiceManagement
 
   @AppStorage("showRockerControls") var showRockerControls = true
 
+  @AppStorage("showStepArrows") var showStepArrows = false
+
+  @AppStorage("showTimeOffset") var showTimeOffset = true
+
   #if os(iOS)
     @AppStorage("hapticFeedbackOnScroll") var hapticFeedbackOnScroll = true
   #else

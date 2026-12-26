@@ -9,26 +9,16 @@ import SwiftUI
 
 struct ControlsRowView: View {
   @Environment(\.openWindow) private var openWindow
-  @Environment(TimeManager.self) private var timeManager
 
   var body: some View {
     GlassEffectContainer {
       row
     }
-    .animation(.smooth, value: timeManager.isShowingCurrentTime)
   }
 
   private var row: some View {
     HStack(alignment: .center) {
-      if !timeManager.isShowingCurrentTime {
-        Button(
-          "Back to Present",
-          systemImage: "arrow.uturn.backward.circle"
-        ) {
-          timeManager.switchToCurrent()
-        }
-        .buttonStyle(.glass)
-      }
+      TimeControlPill()
 
       Spacer()
 
@@ -91,4 +81,5 @@ struct ControlsRowView: View {
 #Preview {
   ControlsRowView()
     .environment(TimeManager())
+    .environmentObject(TimeZoneManager())
 }

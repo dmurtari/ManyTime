@@ -103,3 +103,21 @@ final class TimeFormatterServiceTests {
     #expect(!Locale(identifier: "en_GB").is12HourTimeFormat)
   }
 }
+
+struct TimeOffsetDescriptionTests {
+  @Test(arguments: [
+    (0, "Now"),
+    (5, "+5m"),
+    (60, "+1h"),
+    (135, "+2h 15m"),
+    (-45, "−45m"),
+    (1440, "+1d"),
+    (1620, "+1d 3h"),
+    (1445, "+1d"),
+    (5759, "+3d 23h"),
+    (-1620, "−1d 3h"),
+  ])
+  func describesOffset(minutes: Int, expected: String) {
+    #expect(TimeFormatterService.offsetDescription(minutes: minutes) == expected)
+  }
+}

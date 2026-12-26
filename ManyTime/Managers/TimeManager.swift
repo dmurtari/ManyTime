@@ -53,6 +53,11 @@ final class TimeManager {
     }
   }
 
+  var offsetMinutes: Int {
+    guard case .fixed = timeMode else { return 0 }
+    return Int((displayDate.timeIntervalSince(currentDate.startOfMinute) / 60).rounded())
+  }
+
   init() {
     startTimer()
   }
@@ -104,5 +109,18 @@ final class TimeManager {
   func switchToCurrent() {
     logger.log("Switching to current time")
     timeMode = .current
+  }
+
+  func settle(on date: Date) {
+    if date == currentDate {
+      switchToCurrent()
+    } else {
+      setFixedTime(date)
+    }
+  }
+
+  func stepTime(later: Bool) {
+    let snapper = TimeSnapper(currentDate: currentDate)
+    settle(on: snapper.steppedTime(from: displayDate, later: later))
   }
 }

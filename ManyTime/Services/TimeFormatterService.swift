@@ -22,6 +22,16 @@ import SwiftUI
 @MainActor class TimeFormatterService {
   static let shared = TimeFormatterService()
 
+  nonisolated static func offsetDescription(minutes: Int) -> String {
+    guard minutes != 0 else { return String(localized: "Now") }
+
+    let total = abs(minutes)
+    let shownMinutes = total >= 24 * 60 ? total / 60 * 60 : total
+    let duration = Duration.seconds(shownMinutes * 60).formatted(
+      .units(allowed: [.days, .hours, .minutes], width: .narrow, maximumUnitCount: 2))
+    return (minutes > 0 ? "+" : "−") + duration
+  }
+
   private static let namePlaceholder = "{name}"
 
   private var preferences = AppPreferences.shared

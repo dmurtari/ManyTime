@@ -61,7 +61,23 @@ struct GeneralSettingsView: View {
               .foregroundStyle(.secondary)
           }
           .padding([.top], 6)
+
+          VStack(alignment: .leading, spacing: 8) {
+            Toggle("Step with Arrows", isOn: $preferences.showStepArrows)
+            Text("Show arrows to move the time in 5 minute steps")
+              .font(.callout)
+              .foregroundStyle(.secondary)
+          }
+          .padding([.top], 6)
         }
+
+        VStack(alignment: .leading, spacing: 8) {
+          Toggle("Show Time Offset", isOn: $preferences.showTimeOffset)
+          Text("Show how far the displayed time is from now, like +2h 15m, and click to reset")
+            .font(.callout)
+            .foregroundStyle(.secondary)
+        }
+        .padding([.top], 6)
 
         VStack(alignment: .leading, spacing: 8) {
           Toggle("Haptic Feedback", isOn: $preferences.hapticFeedbackOnScroll)

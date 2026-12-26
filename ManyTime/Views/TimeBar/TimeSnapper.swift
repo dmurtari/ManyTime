@@ -37,6 +37,18 @@ struct TimeSnapper {
     return nearestMark(to: target, every: Self.increment, where: isAhead) ?? target
   }
 
+  func steppedTime(from time: Date, later: Bool) -> Date {
+    let marks = time.timeIntervalSince(hourStart) / Self.increment
+    let nextMark = later ? marks.rounded(.down) + 1 : marks.rounded(.up) - 1
+    let next = hourStart.addingTimeInterval(nextMark * Self.increment)
+
+    let currentMinute = currentDate.startOfMinute
+    let sign: TimeInterval = later ? 1 : -1
+    let isCurrentOnTheWay =
+      sign * currentMinute.timeIntervalSince(time) > 0 && sign * next.timeIntervalSince(currentMinute) > 0
+    return isCurrentOnTheWay ? currentDate : next
+  }
+
   private func nearestSettledTime(to time: Date) -> Date {
     if abs(time.timeIntervalSince(currentDate)) <= Self.increment / 2 {
       return currentDate
@@ -52,5 +64,11 @@ struct TimeSnapper {
       .map { hourStart.addingTimeInterval($0 * spacing) }
       .filter(isAllowed)
       .min { abs($0.timeIntervalSince(time)) < abs($1.timeIntervalSince(time)) }
+  }
+}
+
+extension Date {
+  var startOfMinute: Date {
+    Calendar.current.dateInterval(of: .minute, for: self)?.start ?? self
   }
 }

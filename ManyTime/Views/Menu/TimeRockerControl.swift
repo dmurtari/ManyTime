@@ -145,13 +145,7 @@ struct TimeRockerControl: View {
     let coast = min(max(projectedCoast, -threshold), threshold)
 
     let snapper = TimeSnapper(currentDate: timeManager.currentDate)
-    let settledDate = snapper.settledTime(for: date.addingTimeInterval(coast), releasedAt: date)
-
-    if settledDate == timeManager.currentDate {
-      timeManager.switchToCurrent()
-    } else {
-      timeManager.setFixedTime(settledDate)
-    }
+    timeManager.settle(on: snapper.settledTime(for: date.addingTimeInterval(coast), releasedAt: date))
   }
 
   private func stopContinuousScrolling() {

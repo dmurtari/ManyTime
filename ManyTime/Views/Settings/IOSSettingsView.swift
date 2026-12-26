@@ -52,6 +52,16 @@ struct IOSSettingsView: View {
       }
 
       Section {
+        Toggle("Rocker Control", isOn: $preferences.showRockerControls)
+        Toggle("Step Arrows", isOn: $preferences.showStepArrows)
+        Toggle("Time Offset", isOn: $preferences.showTimeOffset)
+      } header: {
+        Text("Time Controls")
+      } footer: {
+        Text("Rocker scrolls continuously. Arrows move in 5 minute steps. The offset shows how far the time is from the preset.")
+      }
+
+      Section {
         Toggle("Haptic Feedback", isOn: $preferences.hapticFeedbackOnScroll)
       } footer: {
         Text("Use haptic feedback when interacting with the time.")
