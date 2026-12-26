@@ -30,7 +30,7 @@ struct AboutView: View {
       #endif
 
       VStack(spacing: 4) {
-        Text("ManyTime")
+        Text("Clockhopper")
           .font(.title2.bold())
         Text("Version \(version)")
           .font(.callout)
@@ -82,7 +82,7 @@ struct DataAttributionText: View {
       """
       Time zone and city data from [GeoNames](https://www.geonames.org), \
       used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). \
-      Filtered and reformatted for ManyTime.
+      Filtered and reformatted for Clockhopper.
       """
     )
   }
